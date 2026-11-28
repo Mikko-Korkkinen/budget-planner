@@ -1,5 +1,5 @@
 import sqlite3
-from flask import Flask
+from flask import Flask, abort
 from flask import request, session, redirect, render_template
 from werkzeug.security import generate_password_hash, check_password_hash
 import db
@@ -112,14 +112,20 @@ def register():
         password1 = request.form["password1"]
         password2 = request.form["password2"]
 
-        if password1 != password2:
+        if " " in username:
+            error = "Username can not contain any spaces."
+
+        elif password1 != password2:
             error = "Passwords don't match."
+
+        elif " " in password1:
+            error = "Password can not contain any spaces."
 
         elif len(password1) < 8:
             error = "Password must be at least 8 characters."
 
         elif len(password1) > 128:
-            error = "Password is too long"
+            error = "Password is too long."
 
         else:        
             try:

@@ -11,6 +11,8 @@
 * User is able to search for plans by their title.
 * Budget plans are classified as one of the following: personal, household, business or other. User is able to choose the classification of the plan.
 * User is able to view and add comments to plans that are accessible for the user.
+* User is able to delete his own comments.
+* User is able to delete comments under a plan that they own.
 
 # Installation:
 

@@ -73,7 +73,7 @@ def index():
             selected = [c for c in request.args.getlist("classification") if c in default_classes]
 
         sql = """
-            SELECT p.id, p.title, p.classification, p.budget
+            SELECT p.id, p.title, p.classification, p.budget, p.access_code
             FROM bplan p JOIN users u ON u.id = p.owner_id
             WHERE u.username = ?
         """
@@ -100,6 +100,7 @@ def index():
                 "title": row["title"],
                 "classification": row["classification"],
                 "budget": row["budget"],
+                "access_code": row["access_code"],
                 "expenses": expenses,
                 "total": sum(e["expense_amount"] for e in expenses),
             })

@@ -470,7 +470,7 @@ def view_comments(plan_id):
 
     comments = db.query(
         """
-        SELECT users.username, comments.comment
+        SELECT users.username, comments.comment, comments.created_at
         FROM comments JOIN users ON users.id = comments.user_id
         WHERE comments.bplan_id = ?
         ORDER BY comments.id

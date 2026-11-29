@@ -30,5 +30,6 @@ CREATE TABLE comments (
     id INTEGER PRIMARY KEY,
     bplan_id INTEGER REFERENCES bplan,
     user_id INTEGER REFERENCES users,
-    comment TEXT
+    comment TEXT,
+    created_at TEXT DEFAULT (datetime('now', 'localtime'))
 );

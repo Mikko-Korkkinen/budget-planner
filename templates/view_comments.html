@@ -30,7 +30,7 @@
     {% if comments %}
       {% for c in comments %}
         <div style="border: 1px solid #999; padding: 10px; margin-bottom: 10px;">
-          <p><strong>{{ c.username }}</strong></p>
+          <p><strong>{{ c.username }}</strong> · {{ c.created_at[:16] }}</p>
           <p style="white-space: pre-wrap;">{{ c.comment }}</p>
         </div>
       {% endfor %}

@@ -3,12 +3,16 @@
   <head>
     <title>Home</title>
   </head>
-</html>
   <body>
     {% if username %}
       <h1>Logged in as {{ username }}</h1>
       <a href="/logout"><button type="button">Log Out</button></a>
       <a href="/create"><button type="button">New plan</button></a>
+      <a href="/access"><button type="button">Access another users plan</button></a>
+
+      <p>Your plans: {{ plans|length }}</p>
+      <p>Plans shared by others: {{ shared_plans|length }}</p>
+      <p>Plans in total: {{ plans|length + shared_plans|length }}</p>
 
       <h2>Search</h2>
       <form method="get" action="/">
@@ -27,7 +31,7 @@
         <button type="submit">Search</button>
       </form>
 
-      <h2>Plans</h2>
+      <h2>Your plans</h2>
       {% if plans %}
         {% for plan in plans %}
           <div style="border: 1px solid #999; padding: 10px; margin-bottom: 20px;">
@@ -39,9 +43,9 @@
                 <li>{{ e.expense_title }}: {{ e.expense_amount }}</li>
               {% endfor %}
             </ul>
-            
+
             {% if plan.budget - plan.total < 0 %}
-              <p>Total expenses: {{ plan.total }} · Budget exceeded by {{ (plan.budget - plan.total) |abs }}</p>
+              <p>Total expenses: {{ plan.total }} · Budget exceeded by {{ (plan.budget - plan.total)|abs }}</p>
             {% else %}
               <p>Total expenses: {{ plan.total }} · Remaining: {{ plan.budget - plan.total }}</p>
             {% endif %}
@@ -51,17 +55,51 @@
               <button type="button" class="copy-button" data-code="{{ plan.access_code }}">Copy</button>
             </p>
 
+            <form action="/view_comments/{{ plan.id }}" method="get" style="display:inline;">
+              <button type="submit">Comments</button>
+            </form>
+
             <form action="/edit_plan/{{ plan.id }}" method="get" style="display:inline;">
               <button type="submit">Edit</button>
             </form>
+
             <form action="/delete_plan/{{ plan.id }}" method="post" style="display:inline;"
-                  onsubmit="return confirm( 'Delete this plan and its expenses?');">
+                  onsubmit="return confirm('Delete this plan and its expenses?');">
               <button type="submit">Delete</button>
             </form>
           </div>
         {% endfor %}
       {% else %}
         <p>No plans found.</p>
+      {% endif %}
+
+      <h2>Shared with you</h2>
+      {% if shared_plans %}
+        {% for plan in shared_plans %}
+          <div style="border: 1px solid #999; padding: 10px; margin-bottom: 20px;">
+            <h3>{{ plan.title }}</h3>
+            <p>{{ labels[plan.classification] }} · Budget: {{ plan.budget }} · Owner: {{ plan.owner }}</p>
+
+            <ul>
+              {% for e in plan.expenses %}
+                <li>{{ e.expense_title }}: {{ e.expense_amount }}</li>
+              {% endfor %}
+            </ul>
+
+            {% if plan.budget - plan.total < 0 %}
+              <p>Total expenses: {{ plan.total }} · Budget exceeded by {{ (plan.budget - plan.total)|abs }}</p>
+            {% else %}
+              <p>Total expenses: {{ plan.total }} · Remaining: {{ plan.budget - plan.total }}</p>
+
+              <form action="/view_comments/{{ plan.id }}" method="get" style="display:inline;">
+              <button type="submit">Comments</button>
+              </form>
+
+            {% endif %}
+          </div>
+        {% endfor %}
+      {% else %}
+        <p>No shared plans.</p>
       {% endif %}
     {% else %}
       <h1>Log In</h1>
@@ -82,7 +120,8 @@
 
       <p>Don't have an account? <a href="/register">Register</a></p>
     {% endif %}
-  <script>
+
+    <script>
       document.querySelectorAll(".copy-button").forEach(function (button) {
         button.addEventListener("click", function () {
           navigator.clipboard.writeText(button.dataset.code).then(function () {

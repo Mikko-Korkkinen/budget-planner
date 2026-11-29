@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Comments</title>
+  </head>
+  <body>
+    <h1>Comments for {{ plan.title }}</h1>
+
+    <a href="/"><button type="button">Back</button></a>
+    <br><br>
+
+    <div style="border: 1px solid #999; padding: 10px; margin-bottom: 20px;">
+      <h3>{{ plan.title }}</h3>
+      <p>{{ labels[plan.classification] }} · Budget: {{ plan.budget }}</p>
+
+      <ul>
+        {% for e in plan.expenses %}
+          <li>{{ e.expense_title }}: {{ e.expense_amount }}</li>
+        {% endfor %}
+      </ul>
+
+      {% if plan.budget - plan.total < 0 %}
+        <p>Total expenses: {{ plan.total }} · Budget exceeded by {{ (plan.budget - plan.total)|abs }}</p>
+      {% else %}
+        <p>Total expenses: {{ plan.total }} · Remaining: {{ plan.budget - plan.total }}</p>
+      {% endif %}
+    </div>
+
+    <h2>Comments</h2>
+    {% if comments %}
+      {% for c in comments %}
+        <div style="border: 1px solid #999; padding: 10px; margin-bottom: 10px;">
+          <p><strong>{{ c.username }}</strong></p>
+          <p style="white-space: pre-wrap;">{{ c.comment }}</p>
+        </div>
+      {% endfor %}
+    {% else %}
+      <p>No comments yet.</p>
+    {% endif %}
+    <form action="/comment/{{ plan.id }}" method="get" style="display:inline;">
+    <button type="submit">Add a comment</button>
+    </form>
+  </body>
+</html>

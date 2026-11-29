@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>Accessing another users plan</title>
+    </head>
+  <body>
+    <h1>Access another users plan</h1>
+    <a href="/"><button type="button">Back</button></a>
+
+    <p>You will need a shareable code provided by the other user.<br>
+       Shareable code can be found at the bottom of each plan.
+    </p>
+
+    {% if error %}
+      <p>{{ error }}</p>
+    {% endif %}
+    
+    <form method="post" action="/access">
+        <label for="access_code">Please provide a code for an access</label><br>
+        <input type="text" id="access_code" name="access_code" value="{{ access_code }}"><br><br>
+        <button type="submit">Access</button>
+    </form>
+  </body>
+</html>

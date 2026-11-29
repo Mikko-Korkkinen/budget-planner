@@ -23,5 +23,12 @@ CREATE TABLE expenses (
 CREATE TABLE accesses (
     id INTEGER PRIMARY KEY,
     user_id INTEGER REFERENCES users,
-    access_code REFERENCES bplan
+    access_code TEXT REFERENCES bplan(access_code)
+);
+
+CREATE TABLE comments (
+    id INTEGER PRIMARY KEY,
+    bplan_id INTEGER REFERENCES bplan,
+    user_id INTEGER REFERENCES users,
+    comment TEXT
 );

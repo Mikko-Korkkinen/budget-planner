@@ -32,6 +32,13 @@
         <div style="border: 1px solid #999; padding: 10px; margin-bottom: 10px;">
           <p><strong>{{ c.username }}</strong> · {{ c.created_at[:16] }}</p>
           <p style="white-space: pre-wrap;">{{ c.comment }}</p>
+
+          {% if is_owner or c.username == username %}
+            <form action="/delete_comment/{{ c.id }}" method="post" style="display:inline;"
+                  onsubmit="return confirm('Delete this comment?');">
+              <button type="submit">Delete</button>
+            </form>
+          {% endif %}
         </div>
       {% endfor %}
     {% else %}

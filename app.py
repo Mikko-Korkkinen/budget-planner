@@ -442,7 +442,7 @@ def view_comments(plan_id):
 
     rows = db.query(
         """
-        SELECT id, title, classification, budget
+        SELECT id, title, classification, budget, owner_id
         FROM bplan
         WHERE id = ? AND (
             owner_id = ? OR access_code IN (
@@ -470,7 +470,7 @@ def view_comments(plan_id):
 
     comments = db.query(
         """
-        SELECT users.username, comments.comment, comments.created_at
+        SELECT comments.id, users.username, comments.comment, comments.created_at
         FROM comments JOIN users ON users.id = comments.user_id
         WHERE comments.bplan_id = ?
         ORDER BY comments.id
@@ -478,4 +478,31 @@ def view_comments(plan_id):
         [plan_id],
     )
 
-    return render_template("view_comments.html", plan=plan, comments=comments, labels=LABELS)
+    return render_template("view_comments.html", plan=plan, comments=comments, labels=LABELS, username=session["username"], is_owner=rows[0]["owner_id"] == user_id,)
+
+@app.route("/delete_comment/<int:comment_id>", methods=["POST"])
+def delete_comment(comment_id):
+    if "username" not in session:
+        abort(403)
+
+    user_id = db.query(
+        "SELECT id FROM users WHERE username = ?", [session["username"]]
+    )[0]["id"]
+
+    rows = db.query(
+        """
+        SELECT comments.bplan_id, comments.user_id, bplan.owner_id
+        FROM comments JOIN bplan ON bplan.id = comments.bplan_id
+        WHERE comments.id = ?
+        """,
+        [comment_id],
+    )
+    if not rows:
+        abort(404)
+
+    comment = rows[0]
+    if user_id != comment["user_id"] and user_id != comment["owner_id"]:
+        abort(403)
+
+    db.execute("DELETE FROM comments WHERE id = ?", [comment_id])
+    return redirect(f"/view_comments/{comment['bplan_id']}")

@@ -4,12 +4,13 @@
 
 * User is able to create and log into an account.
 * User is able to create, edit and delete budget plans.
-* User is able to share budget plans to other users.
-* User has their own private page on the web-app where they can see their own plans and plans that are shared by other users, as well as their statistics such as the amount of accessable plans.
+* User is able to share budget plans to other users using a unique shareable code.
+* User is able to gain access to another user's plan using a unique shareable code.
+* User has their own private page on the web-app where they can see their own plans and plans that are shared by other users, as well as their statistics including the amount of plans made by the user, the amount of plans that are shared to the user by others as well as the total of accessible plans.
 * User is able to name their plans as well as add a budget and expenses to the plan.
 * User is able to search for plans by their title.
 * Budget plans are classified as one of the following: personal, household, business or other. User is able to choose the classification of the plan.
-* If a plan is classified as "other", user is able to name the class themselves.
+* User is able to view and add comments to plans that are accessible for the user.
 
 # Installation:
 

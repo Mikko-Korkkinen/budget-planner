@@ -5,6 +5,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 import db
 import config
 import secrets
+from plan_repository import delete_plan_from_db
 
 app = Flask(__name__)
 app.secret_key = config.secret_key
@@ -95,6 +96,7 @@ def index():
                 [row["id"]],
             )
             plans.append({
+                "id": row["id"],
                 "title": row["title"],
                 "classification": row["classification"],
                 "budget": row["budget"],
@@ -195,3 +197,81 @@ def create():
 
     return render_template("create.html", error=error, labels=LABELS, max_expenses=MAX_EXPENSES)
 
+@app.route("/delete_plan/<int:plan_id>", methods=["POST"])
+def delete_plan(plan_id):
+    if "username" not in session:
+        abort(403)
+
+    rows = db.query(
+        """
+        SELECT bplan.access_code
+        FROM bplan JOIN users ON users.id = bplan.owner_id
+        WHERE bplan.id = ? AND users.username = ?
+        """,
+        [plan_id, session["username"]],
+    )
+    if not rows:
+        abort(403)
+
+    delete_plan_from_db(plan_id, rows[0]["access_code"])
+    return redirect("/")
+
+@app.route("/edit_plan/<int:plan_id>", methods=["GET", "POST"])
+def edit_plan(plan_id):
+    if "username" not in session:
+        return redirect("/")
+
+    rows = db.query(
+        """
+        SELECT bplan.id, bplan.title, bplan.classification, bplan.budget
+        FROM bplan JOIN users ON users.id = bplan.owner_id
+        WHERE bplan.id = ? AND users.username = ?
+        """,
+        [plan_id, session["username"]],
+    )
+    if not rows:
+        abort(403)
+    plan = rows[0]
+
+    expenses = db.query(
+        "SELECT expense_title, expense_amount FROM expenses WHERE bplan_id = ?",
+        [plan_id],
+    )
+
+    error = None
+    if request.method == "POST":
+        title = request.form["title"].strip()
+        classification = request.form["classification"]
+
+        try:
+            budget = int(request.form["budget"])
+        except ValueError:
+            budget = None
+
+        new_expenses, expense_error = parse_expenses(
+            request.form.getlist("expense_description"),
+            request.form.getlist("expense_amount"),
+        )
+
+        if not title:
+            error = "Title is required."
+        elif budget is None or budget < 0:
+            error = "Budget must be a whole number and can't be negative."
+        elif classification not in default_classes:
+            error = "Choose a classification"
+        elif expense_error:
+            error = expense_error
+        else:
+            db.execute(
+                "UPDATE bplan SET title = ?, budget = ?, classification = ? WHERE id = ?",
+                [title, budget, classification, plan_id],
+            )
+            db.execute("DELETE FROM expenses WHERE bplan_id = ?", [plan_id])
+            for description, amount in new_expenses:
+                db.execute(
+                    "INSERT INTO expenses (bplan_id, expense_title, expense_amount) VALUES (?, ?, ?)",
+                    [plan_id, description, amount],
+                )
+            return redirect("/")
+
+    return render_template("edit.html", plan=plan, expenses=expenses, error=error, labels=LABELS, max_expenses=MAX_EXPENSES,)

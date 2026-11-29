@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>Edit plan</title>
+    </head>
+    <body>
+        <h1>Editing plan</h1>
+
+        <a href="/"><button type="button">Back</button></a>
+        <br><br>
+
+        {% if error %}
+          <p>{{ error }}</p>
+        {% endif %}
+
+        <form method="post" action="/edit_plan/{{ plan.id }}">
+        <h2>Title</h2>
+        <input type="text" name="title" placeholder="Add a title"
+               value="{{ plan.title }}" required>
+        <br><br>
+
+        <h2>Classification</h2>
+        <select id="classification" name="classification">
+          {% for c, label in labels.items() %}
+            <option value="{{ c }}" {% if c == plan.classification %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+
+        <h2>Budget</h2>
+        <input type="number" id="budget" name="budget" placeholder="Amount"
+               min="0" step="1" value="{{ plan.budget }}" required>
+
+        <h2>Expenses</h2>
+        <p>One expense is required</p>
+        {% for i in range(max_expenses) %}
+          {% set e = expenses[i] if i < expenses|length else none %}
+          <input type="text" name="expense_description" placeholder="Description"
+                 value="{{ e.expense_title if e else '' }}"
+                 {% if i == 0 %}required{% endif %}>
+          <input type="number" name="expense_amount" min="0" step="1" placeholder="Amount"
+                 value="{{ e.expense_amount if e else '' }}"
+                 {% if i == 0 %}required{% endif %}><br><br>
+        {% endfor %}
+        <button type="submit">Save</button>
+        </form>
+    </body>
+</html>

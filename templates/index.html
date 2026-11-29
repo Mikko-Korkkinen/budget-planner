@@ -38,8 +38,20 @@
                 <li>{{ e.expense_title }}: {{ e.expense_amount }}</li>
               {% endfor %}
             </ul>
+            
+            {% if plan.budget - plan.total < 0 %}
+              <p>Total expenses: {{ plan.total }} · Budget exceeded by {{ (plan.budget - plan.total) |abs }}</p>
+            {% else %}
+              <p>Total expenses: {{ plan.total }} · Remaining: {{ plan.budget - plan.total }}</p>
+            {% endif %}
 
-            <p>Total expenses: {{ plan.total }} · Remaining: {{ plan.budget - plan.total }}</p>
+            <form action="/edit_plan/{{ plan.id }}" method="get" style="display:inline;">
+              <button type="submit">Edit</button>
+            </form>
+            <form action="/delete_plan/{{ plan.id }}" method="post" style="display:inline;"
+                  onsubmit="return confirm( 'Delete this plan and its expenses?');">
+              <button type="submit">Delete</button>
+            </form>
           </div>
         {% endfor %}
       {% else %}

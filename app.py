@@ -5,7 +5,14 @@ from werkzeug.security import generate_password_hash, check_password_hash
 import db
 import config
 import secrets
-from plan_repository import delete_plan_from_db
+from plan_repository import (delete_plan_from_db, code_not_in_db, get_password_hash,
+                             get_expenses, get_plans, get_shared_plans,
+                             username_not_avaivable, add_user_to_db, get_owner_id,
+                             add_plan_to_db, add_expense, get_access_code,
+                             get_plan, update_plan, get_user_id, user_trying_to_access_their_own_plan,
+                             user_already_has_access, unvalid_code, grant_access,
+                             get_accessable_plan, add_comment_to_db, get_comments,
+                             get_comment, delete_comment_from_db)
 
 app = Flask(__name__)
 app.secret_key = config.secret_key
@@ -43,9 +50,7 @@ def parse_expenses(descriptions, amounts):
 def new_code():
     while True:
         code = secrets.token_hex(code_len)
-        rows = db.query("SELECT * FROM bplan WHERE access_code = ?", [code])
-
-        if rows == []:
+        if code_not_in_db(code):
             return code
 
 
@@ -55,7 +60,7 @@ def index():
     if request.method == "POST":
         username = request.form["username"]
         password = request.form["password"]
-        rows = db.query("SELECT password_hash FROM users WHERE username = ?", [username])
+        rows = get_password_hash(username)
         if rows and check_password_hash(rows[0]["password_hash"], password):
             session["username"] = username
             return redirect("/")
@@ -73,29 +78,13 @@ def index():
         if "searched" in request.args:
             selected = [c for c in request.args.getlist("classification") if c in default_classes]
 
-        sql = """
-            SELECT p.id, p.title, p.classification, p.budget, p.access_code
-            FROM bplan p JOIN users u ON u.id = p.owner_id
-            WHERE u.username = ?
-        """
-        params = [username]
-
-        if title:
-            sql += " AND p.title LIKE ?"
-            params.append("%" + title + "%")
-
-        sql += " AND p.classification IN (" + ",".join("?" * len(selected)) + ")"
-        params += selected
-
-        sql += " ORDER BY p.title"
-        rows = db.query(sql, params)
+        
+        rows = get_plans(username, title, selected)
 
         plans = []
         for row in rows:
-            expenses = db.query(
-                "SELECT expense_title, expense_amount FROM expenses WHERE bplan_id = ?",
-                [row["id"]],
-            )
+            plan_id = row["id"]
+            expenses = get_expenses(plan_id)
             plans.append({
                 "id": row["id"],
                 "title": row["title"],
@@ -106,29 +95,11 @@ def index():
                 "total": sum(e["expense_amount"] for e in expenses),
             })
 
-        shared_sql = """
-            SELECT p.id, p.title, p.classification, p.budget, o.username AS owner
-            FROM accesses a
-            JOIN bplan p ON p.access_code = a.access_code
-            JOIN users o ON o.id = p.owner_id
-            JOIN users me ON me.id = a.user_id
-            WHERE me.username = ?
-        """
-        shared_params = [username]
+        rows = get_shared_plans(username, title, selected)
 
-        if title:
-            shared_sql += " AND p.title LIKE ?"
-            shared_params.append("%" + title + "%")
-
-        shared_sql += " AND p.classification IN (" + ",".join("?" * len(selected)) + ")"
-        shared_params += selected
-        shared_sql += " ORDER BY p.title"
-
-        for row in db.query(shared_sql, shared_params):
-            expenses = db.query(
-                "SELECT expense_title, expense_amount FROM expenses WHERE bplan_id = ?",
-                [row["id"]],
-            )
+        for row in rows:
+            plan_id = row["id"]
+            expenses = get_expenses(plan_id)
             shared_plans.append({
                 "id": row["id"],
                 "title": row["title"],
@@ -152,6 +123,9 @@ def register():
         if " " in username:
             error = "Username can not contain any spaces."
 
+        elif username == "":
+            error = "Username must contain atleast one character."
+
         elif password1 != password2:
             error = "Passwords don't match."
 
@@ -164,18 +138,15 @@ def register():
         elif len(password1) > 128:
             error = "Password is too long."
 
-        else:        
-            try:
-                db.execute(
-                    "INSERT INTO users (username, password_hash) VALUES (?, ?)",
-                    [username, generate_password_hash(password1)],
-                )
+        else:
+            password_hash = generate_password_hash(password1)
+            if username_not_avaivable(username):
+                error = "Username not avaivable."
+
+            else:
+                add_user_to_db(username, password_hash)
                 session["username"] = username
-
                 return redirect("/")
-
-            except sqlite3.IntegrityError:
-                error = "Username not available."
 
     return render_template("register.html", error=error)
 
@@ -219,15 +190,11 @@ def create():
 
         else:
             access_code = new_code()
-            owner = db.query("SELECT id FROM users WHERE username = ?", [session["username"]])
-            db.execute("INSERT INTO bplan (title, owner_id, budget, classification, access_code) VALUES (?, ?, ?, ?, ?)", [title, owner[0]["id"], budget, classification, access_code],)
+            owner_id = get_owner_id(session["username"])
 
-            plan_id = db.last_insert_id()
+            plan_id = add_plan_to_db(title, owner_id, budget, classification, access_code)
             for description, amount in expenses:
-                db.execute(
-                    "INSERT INTO expenses (bplan_id, expense_title, expense_amount) VALUES (?, ?, ?)",
-                    [plan_id, description, amount],
-                )
+                add_expense(plan_id, description, amount)
             return redirect("/")
 
     return render_template("create.html", error=error, labels=LABELS, max_expenses=MAX_EXPENSES)
@@ -237,18 +204,11 @@ def delete_plan(plan_id):
     if "username" not in session:
         abort(403)
 
-    rows = db.query(
-        """
-        SELECT bplan.access_code
-        FROM bplan JOIN users ON users.id = bplan.owner_id
-        WHERE bplan.id = ? AND users.username = ?
-        """,
-        [plan_id, session["username"]],
-    )
-    if not rows:
+    access_code = get_access_code(plan_id, session["username"])
+    if not access_code:
         abort(403)
 
-    delete_plan_from_db(plan_id, rows[0]["access_code"])
+    delete_plan_from_db(plan_id, access_code[0]["access_code"])
     return redirect("/")
 
 @app.route("/edit_plan/<int:plan_id>", methods=["GET", "POST"])
@@ -256,22 +216,12 @@ def edit_plan(plan_id):
     if "username" not in session:
         return redirect("/")
 
-    rows = db.query(
-        """
-        SELECT bplan.id, bplan.title, bplan.classification, bplan.budget
-        FROM bplan JOIN users ON users.id = bplan.owner_id
-        WHERE bplan.id = ? AND users.username = ?
-        """,
-        [plan_id, session["username"]],
-    )
+    rows = get_plan(plan_id, session["username"])
     if not rows:
         abort(403)
     plan = rows[0]
 
-    expenses = db.query(
-        "SELECT expense_title, expense_amount FROM expenses WHERE bplan_id = ?",
-        [plan_id],
-    )
+    expenses = get_expenses(plan_id)
 
     error = None
     if request.method == "POST":
@@ -297,16 +247,7 @@ def edit_plan(plan_id):
         elif expense_error:
             error = expense_error
         else:
-            db.execute(
-                "UPDATE bplan SET title = ?, budget = ?, classification = ? WHERE id = ?",
-                [title, budget, classification, plan_id],
-            )
-            db.execute("DELETE FROM expenses WHERE bplan_id = ?", [plan_id])
-            for description, amount in new_expenses:
-                db.execute(
-                    "INSERT INTO expenses (bplan_id, expense_title, expense_amount) VALUES (?, ?, ?)",
-                    [plan_id, description, amount],
-                )
+            update_plan(title, budget, classification, plan_id, new_expenses)
             return redirect("/")
 
     return render_template("edit.html", plan=plan, expenses=expenses, error=error, labels=LABELS, max_expenses=MAX_EXPENSES,)
@@ -323,14 +264,7 @@ def access():
 
     access_code = request.form["access_code"]
 
-    user_id = db.query(
-            """
-            SELECT id
-            FROM users
-            WHERE username = ?
-            """,
-            [session["username"]],
-        )[0]["id"]
+    user_id = get_user_id(session["username"])
 
     if " " in access_code:
         error = "Code can not contain any spaces."
@@ -338,43 +272,19 @@ def access():
     elif len(access_code) != code_len * 2:
         error = f"Code has to contain exactly {code_len*2} characters."
 
-    elif db.query(
-        """
-        SELECT *
-        FROM bplan 
-        WHERE owner_id = ? AND access_code = ?
-        """,
-        [user_id, access_code],
-    ):
+    elif user_trying_to_access_their_own_plan(user_id, access_code):
         error = "This plan belongs to you."
 
-    elif db.query(
-        """
-        SELECT *
-        FROM accesses
-        WHERE user_id = ? AND access_code = ?
-        """,
-        [user_id, access_code],
-    ):
+    elif user_already_has_access(user_id, access_code):
         error = "You already have an access to this plan."
 
-    elif not db.query(
-        """
-        SELECT *
-        FROM bplan
-        WHERE access_code = ?
-        """,
-        [access_code],
-    ):
+    elif unvalid_code(access_code):
         error = "Provided code doesn't belong to an existing plan."
 
     if error:
         return render_template("access.html", error=error)
 
-    db.execute(
-        "INSERT INTO accesses (user_id, access_code) VALUES (?, ?)",
-        [user_id, access_code],
-    )
+    grant_access(user_id, access_code)
 
     return redirect("/")
 
@@ -383,29 +293,13 @@ def comment(plan_id):
     if "username" not in session:
         return redirect("/")
 
-    user_id = db.query(
-        "SELECT id FROM users WHERE username = ?", [session["username"]]
-    )[0]["id"]
+    user_id = get_user_id(session["username"])
 
-    rows = db.query(
-        """
-        SELECT id, title, classification, budget
-        FROM bplan
-        WHERE id = ? AND (
-            owner_id = ? OR access_code IN (
-                SELECT access_code FROM accesses WHERE user_id = ?
-            )
-        )
-        """,
-        [plan_id, user_id, user_id],
-    )
+    rows = get_accessable_plan(plan_id, user_id)
     if not rows:
         abort(403)
 
-    expenses = db.query(
-        "SELECT expense_title, expense_amount FROM expenses WHERE bplan_id = ?",
-        [plan_id],
-    )
+    expenses = get_expenses(plan_id)
     plan = {
         "id": rows[0]["id"],
         "title": rows[0]["title"],
@@ -423,10 +317,7 @@ def comment(plan_id):
         elif len(text) > 1000:
             error = "Comment is too long."
         else:
-            db.execute(
-                "INSERT INTO comments (bplan_id, user_id, comment) VALUES (?, ?, ?)",
-                [plan_id, user_id, text],
-            )
+            add_comment_to_db(plan_id, user_id, text)
             return redirect(f"/view_comments/{plan_id}")
 
     return render_template("comment.html", plan=plan, error=error, labels=LABELS)
@@ -436,29 +327,13 @@ def view_comments(plan_id):
     if "username" not in session:
         return redirect("/")
 
-    user_id = db.query(
-        "SELECT id FROM users WHERE username = ?", [session["username"]]
-    )[0]["id"]
+    user_id = get_user_id(session["username"])
 
-    rows = db.query(
-        """
-        SELECT id, title, classification, budget, owner_id
-        FROM bplan
-        WHERE id = ? AND (
-            owner_id = ? OR access_code IN (
-                SELECT access_code FROM accesses WHERE user_id = ?
-            )
-        )
-        """,
-        [plan_id, user_id, user_id],
-    )
+    rows = get_accessable_plan(plan_id, user_id)
     if not rows:
         abort(403)
 
-    expenses = db.query(
-        "SELECT expense_title, expense_amount FROM expenses WHERE bplan_id = ?",
-        [plan_id],
-    )
+    expenses = get_expenses(plan_id)
     plan = {
         "id": rows[0]["id"],
         "title": rows[0]["title"],
@@ -468,15 +343,7 @@ def view_comments(plan_id):
         "total": sum(e["expense_amount"] for e in expenses),
     }
 
-    comments = db.query(
-        """
-        SELECT comments.id, users.username, comments.comment, comments.created_at
-        FROM comments JOIN users ON users.id = comments.user_id
-        WHERE comments.bplan_id = ?
-        ORDER BY comments.id
-        """,
-        [plan_id],
-    )
+    comments = get_comments(plan_id)
 
     return render_template("view_comments.html", plan=plan, comments=comments, labels=LABELS, username=session["username"], is_owner=rows[0]["owner_id"] == user_id,)
 
@@ -485,18 +352,9 @@ def delete_comment(comment_id):
     if "username" not in session:
         abort(403)
 
-    user_id = db.query(
-        "SELECT id FROM users WHERE username = ?", [session["username"]]
-    )[0]["id"]
+    user_id = get_user_id(session["username"])
 
-    rows = db.query(
-        """
-        SELECT comments.bplan_id, comments.user_id, bplan.owner_id
-        FROM comments JOIN bplan ON bplan.id = comments.bplan_id
-        WHERE comments.id = ?
-        """,
-        [comment_id],
-    )
+    rows = get_comment(comment_id)
     if not rows:
         abort(404)
 
@@ -504,5 +362,5 @@ def delete_comment(comment_id):
     if user_id != comment["user_id"] and user_id != comment["owner_id"]:
         abort(403)
 
-    db.execute("DELETE FROM comments WHERE id = ?", [comment_id])
+    delete_comment_from_db(comment_id)
     return redirect(f"/view_comments/{comment['bplan_id']}")

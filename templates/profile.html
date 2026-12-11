@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>Profile</title>
+    </head>
+    <h1>Logged in as {{ username }}</h1>
+
+    <a href="/logout"><button type="button">Log Out</button></a>
+    <a href="/"><button type="button">Home</button></a>
+    <a href="/create"><button type="button">New plan</button></a>
+    <a href="/access"><button type="button">Access another users plan</button></a>
+
+    <p>Your plans: {{ plans|length }}</p>
+    <p>Plans shared by others: {{ shared_plans|length }}</p>
+    <p>Plans in total: {{ plans|length + shared_plans|length }}</p>
+    <p>Budget of all owned plans: {{ total_own_budget }}</p>
+    <p>Budget of all shared plans: {{ total_shared_budget }}</p>
+    <p>Total budget of all plans: {{ total_own_budget + total_shared_budget }}</p>
+</html>

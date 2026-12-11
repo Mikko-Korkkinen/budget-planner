@@ -364,3 +364,57 @@ def delete_comment(comment_id):
 
     delete_comment_from_db(comment_id)
     return redirect(f"/view_comments/{comment['bplan_id']}")
+
+@app.route("/profile", methods=["GET", "POST"])
+def profile():
+    if "username" not in session:
+            return redirect("/")
+
+    username = session.get("username")
+    plans = []
+    shared_plans = []
+    title = ""
+    selected = default_classes
+    total_own_budget = 0
+    total_shared_budget = 0
+
+    if username:
+        title = request.args.get("title", "").strip()
+
+        if "searched" in request.args:
+            selected = [c for c in request.args.getlist("classification") if c in default_classes]
+
+        
+        rows = get_plans(username, title, selected)
+
+        for row in rows:
+            plan_id = row["id"]
+            expenses = get_expenses(plan_id)
+            total_own_budget += row["budget"]
+            plans.append({
+                "id": row["id"],
+                "title": row["title"],
+                "classification": row["classification"],
+                "budget": row["budget"],
+                "access_code": row["access_code"],
+                "expenses": expenses,
+                "total": sum(e["expense_amount"] for e in expenses),
+            })
+
+        rows = get_shared_plans(username, title, selected)
+
+        for row in rows:
+            plan_id = row["id"]
+            expenses = get_expenses(plan_id)
+            total_shared_budget += row["budget"]
+            shared_plans.append({
+                "id": row["id"],
+                "title": row["title"],
+                "classification": row["classification"],
+                "budget": row["budget"],
+                "owner": row["owner"],
+                "expenses": expenses,
+                "total": sum(e["expense_amount"] for e in expenses),
+            })
+
+    return render_template("profile.html", error=None, username=username, plans=plans, shared_plans=shared_plans, total_own_budget=total_own_budget, total_shared_budget=total_shared_budget)

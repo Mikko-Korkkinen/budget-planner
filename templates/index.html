@@ -24,7 +24,6 @@
           <label for="c-{{ c }}">{{ label }}</label><br>
         {% endfor %}
         <br>
-
         <button type="submit">Search</button>
       </form>
 
@@ -62,6 +61,7 @@
 
             <form action="/delete_plan/{{ plan.id }}" method="post" style="display:inline;"
                   onsubmit="return confirm('Delete this plan and its expenses?');">
+              <input type="hidden" name="csrf_token" value="{{  session.csrf_token  }}" />
               <button type="submit">Delete</button>
             </form>
           </div>
@@ -112,6 +112,7 @@
         <label for="password">Password</label><br>
         <input type="password" id="password" name="password"><br><br>
 
+        <input type="hidden" name="csrf_token" value="{{  session.csrf_token  }}" />
         <button type="submit">Log In</button>
       </form>
 

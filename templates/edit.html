@@ -41,6 +41,7 @@
                  value="{{ e.expense_amount if e else '' }}"
                  {% if i == 0 %}required{% endif %}><br><br>
         {% endfor %}
+        <input type="hidden" name="csrf_token" value="{{  session.csrf_token  }}" />
         <button type="submit">Save</button>
         </form>
     </body>

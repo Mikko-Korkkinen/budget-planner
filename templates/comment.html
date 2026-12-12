@@ -34,6 +34,7 @@
       <label for="comment">Comment</label><br>
       <textarea id="comment" name="comment" rows="5" cols="50" maxlength="1000" required></textarea>
       <br><br>
+      <input type="hidden" name="csrf_token" value="{{  session.csrf_token  }}" />
       <button type="submit">Add comment</button>
     </form>
   </body>

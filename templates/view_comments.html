@@ -36,6 +36,7 @@
           {% if is_owner or c.username == username %}
             <form action="/delete_comment/{{ c.id }}" method="post" style="display:inline;"
                   onsubmit="return confirm('Delete this comment?');">
+              <input type="hidden" name="csrf_token" value="{{  session.csrf_token  }}" />
               <button type="submit">Delete</button>
             </form>
           {% endif %}

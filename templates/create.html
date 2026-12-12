@@ -36,6 +36,7 @@
           <input type="number" name="expense_amount" min="0" step="1" placeholder="Amount"
                  {% if i == 0 %}required{% endif %}><br><br>
         {% endfor %}
+        <input type="hidden" name="csrf_token" value="{{  session.csrf_token  }}" />
         <button type="submit">Create</button>
         </form>
     </body>

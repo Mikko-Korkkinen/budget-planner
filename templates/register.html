@@ -20,6 +20,7 @@
       <label for="password2">Repeat Password</label><br>
       <input type="password" id="password2" name="password2"><br><br>
 
+      <input type="hidden" name="csrf_token" value="{{  session.csrf_token  }}" />
       <button type="submit">Register</button>
     </form>
 

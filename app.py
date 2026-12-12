@@ -22,6 +22,10 @@ default_classes = list(LABELS)
 MAX_EXPENSES = 10
 code_len = 3
 
+def check_csrf():
+    if request.form["csrf_token"] != session["csrf_token"]:
+        abort(403)
+
 def parse_expenses(descriptions, amounts):
     if len(descriptions) > MAX_EXPENSES or len(descriptions) != len(amounts):
         return None, "Invalid expenses."
@@ -56,8 +60,12 @@ def new_code():
 
 @app.route("/", methods=["GET", "POST"])
 def index():
+    if "csrf_token" not in session:
+        session["csrf_token"] = secrets.token_hex(16)
+
     error = None
     if request.method == "POST":
+        check_csrf()
         username = request.form["username"]
         password = request.form["password"]
         rows = get_password_hash(username)
@@ -116,6 +124,7 @@ def index():
 def register():
     error = None
     if request.method == "POST":
+        check_csrf()
         username = request.form["username"].strip()
         password1 = request.form["password1"]
         password2 = request.form["password2"]
@@ -162,6 +171,7 @@ def create():
 
     error = None
     if request.method == "POST":
+        check_csrf()
         title = request.form["title"].strip()
         classification = request.form["classification"]
 
@@ -201,6 +211,7 @@ def create():
 
 @app.route("/delete_plan/<int:plan_id>", methods=["POST"])
 def delete_plan(plan_id):
+    check_csrf()
     if "username" not in session:
         abort(403)
 
@@ -225,6 +236,7 @@ def edit_plan(plan_id):
 
     error = None
     if request.method == "POST":
+        check_csrf()
         title = request.form["title"].strip()
         classification = request.form["classification"]
 
@@ -250,7 +262,7 @@ def edit_plan(plan_id):
             update_plan(title, budget, classification, plan_id, new_expenses)
             return redirect("/")
 
-    return render_template("edit.html", plan=plan, expenses=expenses, error=error, labels=LABELS, max_expenses=MAX_EXPENSES,)
+    return render_template("edit.html", plan=plan, expenses=expenses, error=error, labels=LABELS, max_expenses=MAX_EXPENSES)
 
 @app.route("/access", methods=["GET", "POST"])
 def access():
@@ -259,6 +271,8 @@ def access():
 
     if request.method == "GET":
         return render_template("access.html", error=None)
+
+    check_csrf()
 
     error = None
 
@@ -311,6 +325,7 @@ def comment(plan_id):
 
     error = None
     if request.method == "POST":
+        check_csrf()
         text = request.form["comment"].strip()
         if not text:
             error = "Comment can't be empty."
@@ -349,6 +364,8 @@ def view_comments(plan_id):
 
 @app.route("/delete_comment/<int:comment_id>", methods=["POST"])
 def delete_comment(comment_id):
+    check_csrf()
+
     if "username" not in session:
         abort(403)
 

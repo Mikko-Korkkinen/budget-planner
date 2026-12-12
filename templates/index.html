@@ -1,136 +1,152 @@
-<!DOCTYPE html>
-<html>
-  <head>
-    <title>Home</title>
-  </head>
-  <body>
-    {% if username %}
-      <h1>Logged in as {{ username }}</h1>
-      <a href="/logout"><button type="button">Log Out</button></a>
-      <a href="/profile"><button type="button">Profile</button></a>
-      <a href="/create"><button type="button">New plan</button></a>
-      <a href="/access"><button type="button">Access another users plan</button></a>
+{% extends "layout.html" %}
+{% block title %}Home{% endblock %}
+{% block content %}
+  {% if username %}
+    <h1>Logged in as {{ username }}</h1>
 
-      <h2>Search</h2>
-      <form method="get" action="/">
-        <label for="title">Search by title</label><br>
-        <input type="text" id="title" name="title" value="{{ title }}"><br><br>
+    <h2>Search</h2>
+    <form class="search-form" method="get" action="/">
+      <input type="hidden" name="searched" value="1">
 
-        <p>Filter by classes</p>
-        <input type="hidden" name="searched" value="1">
-        {% for c, label in labels.items() %}
-          <input type="checkbox" id="c-{{ c }}" name="classification" value="{{ c }}"
-                 {% if c in selected %}checked{% endif %}>
-          <label for="c-{{ c }}">{{ label }}</label><br>
-        {% endfor %}
-        <br>
-        <button type="submit">Search</button>
-      </form>
+      <div class="search-box">
+        <label for="title">Search by title</label>
+        <input type="text" id="title" name="title" value="{{ title }}">
+      </div>
 
-      <h2>Your plans</h2>
-      {% if plans %}
+      <div class="filter-box">
+        <span class="filter-title">Filter by classes</span>
+        <div class="checks">
+          {% for c, label in labels.items() %}
+            <label class="check">
+              <input type="checkbox" name="classification" value="{{ c }}"
+                     {% if c in selected %}checked{% endif %}>
+              {{ label }}
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <button type="submit">Search</button>
+    </form>
+
+    <h2>Your plans</h2>
+    {% if plans %}
+      <div class="plan-grid">
         {% for plan in plans %}
-          <div style="border: 1px solid #999; padding: 10px; margin-bottom: 20px;">
-            <h3>{{ plan.title }}</h3>
-            <p>{{ labels[plan.classification] }} · Budget: {{ plan.budget }}</p>
+          <div class="plan">
+            <div class="plan-info">
+              <h3>{{ plan.title }}</h3>
+              <p>{{ labels[plan.classification] }} · Budget: {{ plan.budget }}</p>
 
-            <ul>
-              {% for e in plan.expenses %}
-                <li>{{ e.expense_title }}: {{ e.expense_amount }}</li>
-              {% endfor %}
-            </ul>
+              {% if plan.budget - plan.total < 0 %}
+                <p>Total expenses: {{ plan.total }} · Budget exceeded by {{ (plan.budget - plan.total)|abs }}</p>
+              {% else %}
+                <p>Total expenses: {{ plan.total }} · Remaining: {{ plan.budget - plan.total }}</p>
+              {% endif %}
 
-            {% if plan.budget - plan.total < 0 %}
-              <p>Total expenses: {{ plan.total }} · Budget exceeded by {{ (plan.budget - plan.total)|abs }}</p>
-            {% else %}
-              <p>Total expenses: {{ plan.total }} · Remaining: {{ plan.budget - plan.total }}</p>
-            {% endif %}
+              <p>
+                Shareable code: <span>{{ plan.access_code }}</span>
+                <button type="button" class="copy-button" data-code="{{ plan.access_code }}">Copy</button>
+              </p>
 
-            <p>
-              Shareable code: <span>{{ plan.access_code }}</span>
-              <button type="button" class="copy-button" data-code="{{ plan.access_code }}">Copy</button>
-            </p>
+              <div class="actions">
+                <form class="inline" action="/view_comments/{{ plan.id }}" method="get">
+                  <button type="submit">Comments</button>
+                </form>
+                <form class="inline" action="/edit_plan/{{ plan.id }}" method="get">
+                  <button type="submit">Edit</button>
+                </form>
+                <form class="inline" action="/delete_plan/{{ plan.id }}" method="post"
+                      onsubmit="return confirm('Delete this plan and its expenses?');">
+                  <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+                  <button type="submit">Delete</button>
+                </form>
+              </div>
+            </div>
 
-            <form action="/view_comments/{{ plan.id }}" method="get" style="display:inline;">
-              <button type="submit">Comments</button>
-            </form>
-
-            <form action="/edit_plan/{{ plan.id }}" method="get" style="display:inline;">
-              <button type="submit">Edit</button>
-            </form>
-
-            <form action="/delete_plan/{{ plan.id }}" method="post" style="display:inline;"
-                  onsubmit="return confirm('Delete this plan and its expenses?');">
-              <input type="hidden" name="csrf_token" value="{{  session.csrf_token  }}" />
-              <button type="submit">Delete</button>
-            </form>
+            <div class="plan-expenses">
+              <h4>Expenses:</h4>
+              <ul>
+                {% for e in plan.expenses %}
+                  <li>{{ e.expense_title }}: {{ e.expense_amount }}</li>
+                {% endfor %}
+              </ul>
+            </div>
           </div>
         {% endfor %}
-      {% else %}
-        <p>No plans found.</p>
-      {% endif %}
-
-      <h2>Shared with you</h2>
-      {% if shared_plans %}
-        {% for plan in shared_plans %}
-          <div style="border: 1px solid #999; padding: 10px; margin-bottom: 20px;">
-            <h3>{{ plan.title }}</h3>
-            <p>{{ labels[plan.classification] }} · Budget: {{ plan.budget }} · Owner: {{ plan.owner }}</p>
-
-            <ul>
-              {% for e in plan.expenses %}
-                <li>{{ e.expense_title }}: {{ e.expense_amount }}</li>
-              {% endfor %}
-            </ul>
-
-            {% if plan.budget - plan.total < 0 %}
-              <p>Total expenses: {{ plan.total }} · Budget exceeded by {{ (plan.budget - plan.total)|abs }}</p>
-            {% else %}
-              <p>Total expenses: {{ plan.total }} · Remaining: {{ plan.budget - plan.total }}</p>
-
-              <form action="/view_comments/{{ plan.id }}" method="get" style="display:inline;">
-              <button type="submit">Comments</button>
-              </form>
-
-            {% endif %}
-          </div>
-        {% endfor %}
-      {% else %}
-        <p>No shared plans.</p>
-      {% endif %}
+      </div>
     {% else %}
-      <h1>Log In</h1>
-
-      {% if error %}
-        <p>{{ error }}</p>
-      {% endif %}
-
-      <form method="post" action="/">
-        <label for="username">Username</label><br>
-        <input type="text" id="username" name="username"><br><br>
-
-        <label for="password">Password</label><br>
-        <input type="password" id="password" name="password"><br><br>
-
-        <input type="hidden" name="csrf_token" value="{{  session.csrf_token  }}" />
-        <button type="submit">Log In</button>
-      </form>
-
-      <p>Don't have an account? <a href="/register">Register</a></p>
+      <p>No plans found.</p>
     {% endif %}
 
-    <script>
-      document.querySelectorAll(".copy-button").forEach(function (button) {
-        button.addEventListener("click", function () {
-          navigator.clipboard.writeText(button.dataset.code).then(function () {
-            const original = button.textContent;
-            button.textContent = "Copied!";
-            setTimeout(function () {
-              button.textContent = original;
-            }, 1500);
-          });
+    <h2>Shared with you</h2>
+    {% if shared_plans %}
+      <div class="plan-grid">
+        {% for plan in shared_plans %}
+          <div class="plan">
+            <div class="plan-info">
+              <h3>{{ plan.title }}</h3>
+              <p>{{ labels[plan.classification] }} · Budget: {{ plan.budget }} · Owner: {{ plan.owner }}</p>
+
+              {% if plan.budget - plan.total < 0 %}
+                <p>Total expenses: {{ plan.total }} · Budget exceeded by {{ (plan.budget - plan.total)|abs }}</p>
+              {% else %}
+                <p>Total expenses: {{ plan.total }} · Remaining: {{ plan.budget - plan.total }}</p>
+              {% endif %}
+
+              <div class="actions">
+                <form class="inline" action="/view_comments/{{ plan.id }}" method="get">
+                  <button type="submit">Comments</button>
+                </form>
+              </div>
+            </div>
+
+            <div class="plan-expenses">
+              <h4>Expenses:</h4>
+              <ul>
+                {% for e in plan.expenses %}
+                  <li>{{ e.expense_title }}: {{ e.expense_amount }}</li>
+                {% endfor %}
+              </ul>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p>No shared plans.</p>
+    {% endif %}
+  {% else %}
+    <h1>Log In</h1>
+
+    {% if error %}
+      <p class="error">{{ error }}</p>
+    {% endif %}
+
+    <form method="post" action="/">
+      <label for="username">Username</label><br>
+      <input type="text" id="username" name="username"><br><br>
+
+      <label for="password">Password</label><br>
+      <input type="password" id="password" name="password"><br><br>
+
+      <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+      <button type="submit">Log In</button>
+    </form>
+
+    <p>Don't have an account? <a href="/register">Register</a></p>
+  {% endif %}
+
+  <script>
+    document.querySelectorAll(".copy-button").forEach(function (button) {
+      button.addEventListener("click", function () {
+        navigator.clipboard.writeText(button.dataset.code).then(function () {
+          const original = button.textContent;
+          button.textContent = "Copied!";
+          setTimeout(function () {
+            button.textContent = original;
+          }, 1500);
         });
       });
-    </script>
-  </body>
-</html>
+    });
+  </script>
+{% endblock %}

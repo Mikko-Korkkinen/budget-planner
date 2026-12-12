@@ -1,23 +1,14 @@
-<!DOCTYPE html>
-<html>
-  <head>
-    <title>Comments</title>
-  </head>
-  <body>
-    <h1>Comments for {{ plan.title }}</h1>
+{% extends "layout.html" %}
+{% block title %}Comments{% endblock %}
+{% block content %}
 
-    <a href="/"><button type="button">Back</button></a>
-    <br><br>
+<h1>Comments for {{ plan.title }}</h1>
 
-    <div style="border: 1px solid #999; padding: 10px; margin-bottom: 20px;">
+<div class="plan-grid">
+  <div class="plan">
+    <div class="plan-info">
       <h3>{{ plan.title }}</h3>
       <p>{{ labels[plan.classification] }} · Budget: {{ plan.budget }}</p>
-
-      <ul>
-        {% for e in plan.expenses %}
-          <li>{{ e.expense_title }}: {{ e.expense_amount }}</li>
-        {% endfor %}
-      </ul>
 
       {% if plan.budget - plan.total < 0 %}
         <p>Total expenses: {{ plan.total }} · Budget exceeded by {{ (plan.budget - plan.total)|abs }}</p>
@@ -26,27 +17,37 @@
       {% endif %}
     </div>
 
-    <h2>Comments</h2>
-    {% if comments %}
-      {% for c in comments %}
-        <div style="border: 1px solid #999; padding: 10px; margin-bottom: 10px;">
-          <p><strong>{{ c.username }}</strong> · {{ c.created_at[:16] }}</p>
-          <p style="white-space: pre-wrap;">{{ c.comment }}</p>
+    <div class="plan-expenses">
+      <h4>Expenses:</h4>
+      <ul>
+        {% for e in plan.expenses %}
+          <li>{{ e.expense_title }}: {{ e.expense_amount }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
 
-          {% if is_owner or c.username == username %}
-            <form action="/delete_comment/{{ c.id }}" method="post" style="display:inline;"
-                  onsubmit="return confirm('Delete this comment?');">
-              <input type="hidden" name="csrf_token" value="{{  session.csrf_token  }}" />
-              <button type="submit">Delete</button>
-            </form>
-          {% endif %}
-        </div>
-      {% endfor %}
-    {% else %}
-      <p>No comments yet.</p>
-    {% endif %}
-    <form action="/comment/{{ plan.id }}" method="get" style="display:inline;">
-    <button type="submit">Add a comment</button>
-    </form>
-  </body>
-</html>
+<h2>Comments</h2>
+{% if comments %}
+  {% for c in comments %}
+    <div class="comment">
+      <p><strong>{{ c.username }}</strong> · {{ c.created_at[:16] }}</p>
+      <p class="comment-text">{{ c.comment }}</p>
+      {% if is_owner or c.username == username %}
+        <form class="inline" action="/delete_comment/{{ c.id }}" method="post"
+              onsubmit="return confirm('Delete this comment?');">
+          <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+          <button type="submit">Delete</button>
+        </form>
+      {% endif %}
+    </div>
+  {% endfor %}
+{% else %}
+  <p>No comments yet.</p>
+{% endif %}
+
+<form class="inline" action="/comment/{{ plan.id }}" method="get">
+  <button type="submit">Add a comment</button>
+</form>
+{% endblock %}

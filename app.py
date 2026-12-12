@@ -20,6 +20,7 @@ app.secret_key = config.secret_key
 LABELS = {"A": "Personal", "B": "Household", "C": "Business", "D": "Other"}
 default_classes = list(LABELS)
 MAX_EXPENSES = 10
+max_expense_len = 75
 code_len = 3
 
 def check_csrf():
@@ -29,6 +30,8 @@ def check_csrf():
 def parse_expenses(descriptions, amounts):
     if len(descriptions) > MAX_EXPENSES or len(descriptions) != len(amounts):
         return None, "Invalid expenses."
+
+    expense_error = None
 
     expenses = []
     for description, amount_text in zip(descriptions, amounts):
@@ -44,12 +47,14 @@ def parse_expenses(descriptions, amounts):
             return None, "Each expense needs a description and a whole-number amount."
         if not description or amount < 0:
             return None, "Each expense needs a description and a non-negative amount."
+        if len(description) > max_expense_len:
+            return None, f"Descriptions of expenses must contain 0-{max_expense_len} characters."
 
         expenses.append((description, amount))
 
     if not expenses:
         return None, "Add at least one expense."
-    return expenses, None
+    return expenses, expense_error
 
 def new_code():
     while True:
@@ -122,6 +127,8 @@ def index():
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
+    if "csrf_token" not in session:
+        session["csrf_token"] = secrets.token_hex(16)
     error = None
     if request.method == "POST":
         check_csrf()
@@ -185,7 +192,6 @@ def create():
             request.form.getlist("expense_amount"),
         )
 
-
         if not title:
             error = "Title is required."
 
@@ -196,7 +202,7 @@ def create():
             error = "Choose a classification"
 
         elif expense_error:
-            error = expense_error
+            error = f"Descriptions for expenses must contain 0-{max_expense_len} characters."
 
         else:
             access_code = new_code()

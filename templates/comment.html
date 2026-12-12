@@ -1,23 +1,16 @@
-<!DOCTYPE html>
-<html>
-  <head>
-    <title>Add a comment</title>
-  </head>
-  <body>
-    <h1>Add a comment for {{ plan.title }}</h1>
+{% extends "layout.html" %}
+{% block title %}Add a comment{% endblock %}
+{% block content %}
 
-    <a href="/"><button type="button">Back</button></a>
-    <br><br>
+<h1>Add a comment for {{ plan.title }}</h1>
+<a href="/view_comments/{{ plan.id }}"><button type="button">Back</button></a>
+<br><br>
 
-    <div style="border: 1px solid #999; padding: 10px; margin-bottom: 20px;">
+<div class="plan-grid">
+  <div class="plan">
+    <div class="plan-info">
       <h3>{{ plan.title }}</h3>
       <p>{{ labels[plan.classification] }} · Budget: {{ plan.budget }}</p>
-
-      <ul>
-        {% for e in plan.expenses %}
-          <li>{{ e.expense_title }}: {{ e.expense_amount }}</li>
-        {% endfor %}
-      </ul>
 
       {% if plan.budget - plan.total < 0 %}
         <p>Total expenses: {{ plan.total }} · Budget exceeded by {{ (plan.budget - plan.total)|abs }}</p>
@@ -26,16 +19,26 @@
       {% endif %}
     </div>
 
-    {% if error %}
-      <p>{{ error }}</p>
-    {% endif %}
+    <div class="plan-expenses">
+      <h4>Expenses:</h4>
+      <ul>
+        {% for e in plan.expenses %}
+          <li>{{ e.expense_title }}: {{ e.expense_amount }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
 
-    <form method="post" action="/comment/{{ plan.id }}">
-      <label for="comment">Comment</label><br>
-      <textarea id="comment" name="comment" rows="5" cols="50" maxlength="1000" required></textarea>
-      <br><br>
-      <input type="hidden" name="csrf_token" value="{{  session.csrf_token  }}" />
-      <button type="submit">Add comment</button>
-    </form>
-  </body>
-</html>
+{% if error %}
+  <p class="error">{{ error }}</p>
+{% endif %}
+
+<form method="post" action="/comment/{{ plan.id }}">
+  <label for="comment">Comment</label><br>
+  <textarea id="comment" name="comment" rows="5" cols="50" maxlength="1000" required></textarea>
+  <br><br>
+  <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+  <button type="submit">Add comment</button>
+</form>
+{% endblock %}

@@ -23,6 +23,10 @@ MAX_EXPENSES = 10
 max_expense_len = 75
 code_len = 3
 
+def require_login():
+    if "user_id" not in session:
+        abort(403)
+
 def check_csrf():
     if request.form["csrf_token"] != session["csrf_token"]:
         abort(403)
@@ -76,6 +80,7 @@ def index():
         rows = get_password_hash(username)
         if rows and check_password_hash(rows[0]["password_hash"], password):
             session["username"] = username
+            session["user_id"] = get_user_id(username)
             return redirect("/")
         error = "Wrong username or password"
 
@@ -86,6 +91,7 @@ def index():
     selected = default_classes
 
     if username:
+        require_login()
         title = request.args.get("title", "").strip()
 
         if "searched" in request.args:
@@ -162,6 +168,7 @@ def register():
             else:
                 add_user_to_db(username, password_hash)
                 session["username"] = username
+                session["user_id"] = get_user_id(username)
                 return redirect("/")
 
     return render_template("register.html", error=error)
@@ -173,8 +180,7 @@ def logout():
 
 @app.route("/create", methods=["GET", "POST"])
 def create():
-    if "username" not in session:
-        return redirect("/")
+    require_login()
 
     error = None
     if request.method == "POST":
@@ -217,9 +223,8 @@ def create():
 
 @app.route("/delete_plan/<int:plan_id>", methods=["POST"])
 def delete_plan(plan_id):
+    require_login()
     check_csrf()
-    if "username" not in session:
-        abort(403)
 
     access_code = get_access_code(plan_id, session["username"])
     if not access_code:
@@ -230,8 +235,7 @@ def delete_plan(plan_id):
 
 @app.route("/edit_plan/<int:plan_id>", methods=["GET", "POST"])
 def edit_plan(plan_id):
-    if "username" not in session:
-        return redirect("/")
+    require_login()
 
     rows = get_plan(plan_id, session["username"])
     if not rows:
@@ -272,8 +276,7 @@ def edit_plan(plan_id):
 
 @app.route("/access", methods=["GET", "POST"])
 def access():
-    if "username" not in session:
-        return redirect("/")
+    require_login()
 
     if request.method == "GET":
         return render_template("access.html", error=None)
@@ -310,8 +313,7 @@ def access():
 
 @app.route("/comment/<int:plan_id>", methods=["GET", "POST"])
 def comment(plan_id):
-    if "username" not in session:
-        return redirect("/")
+    require_login()
 
     user_id = get_user_id(session["username"])
 
@@ -345,8 +347,7 @@ def comment(plan_id):
 
 @app.route("/view_comments/<int:plan_id>")
 def view_comments(plan_id):
-    if "username" not in session:
-        return redirect("/")
+    require_login()
 
     user_id = get_user_id(session["username"])
 
@@ -370,10 +371,8 @@ def view_comments(plan_id):
 
 @app.route("/delete_comment/<int:comment_id>", methods=["POST"])
 def delete_comment(comment_id):
+    require_login()
     check_csrf()
-
-    if "username" not in session:
-        abort(403)
 
     user_id = get_user_id(session["username"])
 
@@ -390,8 +389,7 @@ def delete_comment(comment_id):
 
 @app.route("/profile", methods=["GET", "POST"])
 def profile():
-    if "username" not in session:
-            return redirect("/")
+    require_login()
 
     username = session.get("username")
     plans = []
@@ -444,8 +442,7 @@ def profile():
 
 @app.route("/remove_access/<int:plan_id>", methods=["GET"])
 def remove_access(plan_id):
-    if "username" not in session:
-        redirect("/")
+    require_login()
 
     remove_access_from_db(plan_id, session["username"])
     return redirect("/")

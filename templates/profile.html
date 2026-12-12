@@ -11,4 +11,51 @@
 <p>Budget of all shared plans: {{ total_shared_budget }}</p>
 <p>Total budget of all plans: {{ total_own_budget + total_shared_budget }}</p>
 
+<h2>Your plans</h2>
+{% if plans %}
+  <div class="plan-grid">
+    {% for plan in plans %}
+      <div class="plan">
+        <div class="plan-info">
+          <h3>{{ plan.title }}</h3>
+          <p>{{ labels[plan.classification] }} · Budget: {{ plan.budget }}</p>
+
+          {% if plan.budget - plan.total < 0 %}
+            <p>Total expenses: {{ plan.total }} · Budget exceeded by {{ (plan.budget - plan.total)|abs }}</p>
+          {% else %}
+            <p>Total expenses: {{ plan.total }} · Remaining: {{ plan.budget - plan.total }}</p>
+          {% endif %}
+
+          <p>Shareable code: <span>{{ plan.access_code }}</span></p>
+
+          <div class="actions">
+            <form class="inline" action="/view_comments/{{ plan.id }}" method="get">
+              <button type="submit">Comments</button>
+            </form>
+            <form class="inline" action="/edit_plan/{{ plan.id }}" method="get">
+              <button type="submit">Edit</button>
+            </form>
+            <form class="inline" action="/delete_plan/{{ plan.id }}" method="post"
+                  onsubmit="return confirm('Delete this plan and its expenses?');">
+              <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+              <button type="submit">Delete</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="plan-expenses">
+          <h4>Expenses:</h4>
+          <ul>
+            {% for e in plan.expenses %}
+              <li>{{ e.expense_title }}: {{ e.expense_amount }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <p>No plans found.</p>
+{% endif %}
+
 {% endblock %}

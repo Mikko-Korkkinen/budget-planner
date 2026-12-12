@@ -387,7 +387,7 @@ def delete_comment(comment_id):
     delete_comment_from_db(comment_id)
     return redirect(f"/view_comments/{comment['bplan_id']}")
 
-@app.route("/profile", methods=["GET", "POST"])
+@app.route("/profile", methods=["GET"])
 def profile():
     require_login()
 
@@ -438,7 +438,7 @@ def profile():
                 "total": sum(e["expense_amount"] for e in expenses),
             })
 
-    return render_template("profile.html", error=None, username=username, plans=plans, shared_plans=shared_plans, total_own_budget=total_own_budget, total_shared_budget=total_shared_budget)
+    return render_template("profile.html", error=None, username=username, plans=plans, shared_plans=shared_plans, total_own_budget=total_own_budget, total_shared_budget=total_shared_budget, labels=LABELS)
 
 @app.route("/remove_access/<int:plan_id>", methods=["GET"])
 def remove_access(plan_id):

@@ -4,12 +4,33 @@
 
 <h1>Logged in as {{ username }}</h1>
 
-<p>Your plans: {{ plans|length }}</p>
-<p>Plans shared by others: {{ shared_plans|length }}</p>
-<p>Plans in total: {{ plans|length + shared_plans|length }}</p>
-<p>Budget of all owned plans: {{ total_own_budget }}</p>
-<p>Budget of all shared plans: {{ total_shared_budget }}</p>
-<p>Total budget of all plans: {{ total_own_budget + total_shared_budget }}</p>
+<h2>Statistics</h2>
+<div class="stats">
+  <div class="stat">
+    <span class="stat-value">{{ plans|length }}</span>
+    <span class="stat-label">Your plans</span>
+  </div>
+  <div class="stat">
+    <span class="stat-value">{{ shared_plans|length }}</span>
+    <span class="stat-label">Shared with you</span>
+  </div>
+  <div class="stat">
+    <span class="stat-value">{{ plans|length + shared_plans|length }}</span>
+    <span class="stat-label">Plans in total</span>
+  </div>
+  <div class="stat">
+    <span class="stat-value">{{ total_own_budget }}</span>
+    <span class="stat-label">Budget of your plans</span>
+  </div>
+  <div class="stat">
+    <span class="stat-value">{{ total_shared_budget }}</span>
+    <span class="stat-label">Budget of shared plans</span>
+  </div>
+  <div class="stat">
+    <span class="stat-value">{{ total_own_budget + total_shared_budget }}</span>
+    <span class="stat-label">Total budget</span>
+  </div>
+</div>
 
 <h2>Your plans</h2>
 {% if plans %}

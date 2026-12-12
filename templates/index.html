@@ -46,7 +46,6 @@
 
               <p>
                 Shareable code: <span>{{ plan.access_code }}</span>
-                <button type="button" class="copy-button" data-code="{{ plan.access_code }}">Copy</button>
               </p>
 
               <div class="actions">
@@ -138,18 +137,4 @@
 
     <p>Don't have an account? <a href="/register">Register</a></p>
   {% endif %}
-
-  <script>
-    document.querySelectorAll(".copy-button").forEach(function (button) {
-      button.addEventListener("click", function () {
-        navigator.clipboard.writeText(button.dataset.code).then(function () {
-          const original = button.textContent;
-          button.textContent = "Copied!";
-          setTimeout(function () {
-            button.textContent = original;
-          }, 1500);
-        });
-      });
-    });
-  </script>
 {% endblock %}

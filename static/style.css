@@ -197,8 +197,3 @@ form.inline {
 .comment-text {
   white-space: pre-wrap;
 }
-
-.copy-button,
-.copy-button:hover {
-  all: revert;
-}

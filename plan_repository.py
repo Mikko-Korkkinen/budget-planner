@@ -169,3 +169,8 @@ def get_comment(comment_id):
 
 def delete_comment_from_db(comment_id):
     db.execute("DELETE FROM comments WHERE id = ?", [comment_id])
+
+def remove_access_from_db(plan_id, username):
+    access_code = db.query("SELECT access_code FROM bplan WHERE id = ?", [plan_id],)[0]["access_code"]
+    user_id = get_user_id(username)
+    db.execute("DELETE FROM accesses WHERE access_code = ? AND user_id = ?", [access_code, user_id])

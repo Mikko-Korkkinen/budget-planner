@@ -35,5 +35,6 @@
 {% endfor %}
 <input type="hidden" name="csrf_token" value="{{  session.csrf_token  }}" />
 <button type="submit">Save</button>
+<a href="/"><button type="button">Cancel</button></a>
 </form>
 {% endblock %}

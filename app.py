@@ -12,7 +12,7 @@ from plan_repository import (delete_plan_from_db, code_not_in_db, get_password_h
                              get_plan, update_plan, get_user_id, user_trying_to_access_their_own_plan,
                              user_already_has_access, unvalid_code, grant_access,
                              get_accessable_plan, add_comment_to_db, get_comments,
-                             get_comment, delete_comment_from_db)
+                             get_comment, delete_comment_from_db, remove_access_from_db)
 
 app = Flask(__name__)
 app.secret_key = config.secret_key
@@ -441,3 +441,11 @@ def profile():
             })
 
     return render_template("profile.html", error=None, username=username, plans=plans, shared_plans=shared_plans, total_own_budget=total_own_budget, total_shared_budget=total_shared_budget)
+
+@app.route("/remove_access/<int:plan_id>", methods=["GET"])
+def remove_access(plan_id):
+    if "username" not in session:
+        redirect("/")
+
+    remove_access_from_db(plan_id, session["username"])
+    return redirect("/")

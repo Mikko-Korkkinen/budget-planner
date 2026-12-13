@@ -24,7 +24,7 @@ def get_expenses(plan_id):
         [plan_id],
     )
 
-def get_plans(username, title, selected, limit, offset):
+def get_plans(username, title, selected, limit=-1, offset=-1):
     sql = """
         SELECT p.id, p.title, p.classification, p.budget, p.access_code
         FROM bplan p JOIN users u ON u.id = p.owner_id
@@ -44,7 +44,7 @@ def get_plans(username, title, selected, limit, offset):
 
     return db.query(sql, params)
 
-def get_shared_plans(username, title, selected, limit, offset):
+def get_shared_plans(username, title, selected, limit=-1, offset=-1):
     sql = """
         SELECT p.id, p.title, p.classification, p.budget, o.username AS owner
         FROM accesses a

@@ -15,7 +15,14 @@ def get_password_hash(username):
     return db.query("SELECT password_hash FROM users WHERE username = ?", [username])
 
 def get_expenses(plan_id):
-    return db.query("SELECT expense_title, expense_amount FROM expenses WHERE bplan_id = ?", [plan_id],)
+    return db.query(
+        """
+        SELECT expense_title, expense_amount 
+        FROM expenses 
+        WHERE bplan_id = ?
+        """,
+        [plan_id],
+    )
 
 def get_plans(username, title, selected):
     sql = """
@@ -63,17 +70,35 @@ def username_not_avaivable(username):
     return True
 
 def add_user_to_db(username, password_hash):
-    db.execute("INSERT INTO users (username, password_hash) VALUES (?, ?)", [username, password_hash],)
+    db.execute(
+        """
+        INSERT INTO users (username, password_hash) 
+        VALUES (?, ?)
+        """,
+        [username, password_hash],
+    )
 
 def get_owner_id(username):
     return db.query("SELECT id FROM users WHERE username = ?", [username])
 
 def add_plan_to_db(title, owner_id, budget, classification, access_code):
-    db.execute("INSERT INTO bplan (title, owner_id, budget, classification, access_code) VALUES (?, ?, ?, ?, ?)", [title, owner_id[0]["id"], budget, classification, access_code],)
+    db.execute(
+        """
+        INSERT INTO bplan (title, owner_id, budget, classification, access_code)
+        VALUES (?, ?, ?, ?, ?)
+        """,
+        [title, owner_id[0]["id"], budget, classification, access_code],
+    )
     return db.last_insert_id()
 
 def add_expense(plan_id, description, amount):
-    db.execute("INSERT INTO expenses (bplan_id, expense_title, expense_amount) VALUES (?, ?, ?)", [plan_id, description, amount],)
+    db.execute(
+        """
+        INSERT INTO expenses (bplan_id, expense_title, expense_amount)
+        VALUES (?, ?, ?)
+        """,
+        [plan_id, description, amount],
+    )
 
 def get_access_code(plan_id, username):
     return db.query(
@@ -112,12 +137,26 @@ def get_user_id(username):
     return db.query("SELECT id FROM users WHERE username = ?", [username],)[0]["id"]
 
 def user_trying_to_access_their_own_plan(user_id, access_code):
-    if db.query("SELECT *FROM bplan WHERE owner_id = ? AND access_code = ?", [user_id, access_code],) == []:
+    if db.query(
+        """
+        SELECT * 
+        FROM bplan 
+        WHERE owner_id = ? AND access_code = ?
+        """,
+        [user_id, access_code],
+    ) == []:
         return False
     return True
 
 def user_already_has_access(user_id, access_code):
-    if db.query("SELECT * FROM accesses WHERE user_id = ? AND access_code = ?", [user_id, access_code],) == []:
+    if db.query(
+        """
+        SELECT * 
+        FROM accesses 
+        WHERE user_id = ? AND access_code = ?
+        """,
+        [user_id, access_code],
+    ) == []:
         return False
     return True
 
@@ -144,7 +183,13 @@ def get_accessable_plan(plan_id, user_id):
     )
 
 def add_comment_to_db(plan_id, user_id, text):
-    db.execute("INSERT INTO comments (bplan_id, user_id, comment) VALUES (?, ?, ?)", [plan_id, user_id, text],)
+    db.execute(
+        """
+        INSERT INTO comments (bplan_id, user_id, comment)
+        VALUES (?, ?, ?)
+        """,
+        [plan_id, user_id, text],
+    )
 
 def get_comments(plan_id):
     return db.query(
@@ -171,6 +216,14 @@ def delete_comment_from_db(comment_id):
     db.execute("DELETE FROM comments WHERE id = ?", [comment_id])
 
 def remove_access_from_db(plan_id, username):
-    access_code = db.query("SELECT access_code FROM bplan WHERE id = ?", [plan_id],)[0]["access_code"]
+    access_code = db.query(
+        """
+        SELECT access_code
+        FROM bplan
+        WHERE id = ?
+        """,
+        [plan_id],
+    )[0]["access_code"]
+
     user_id = get_user_id(username)
     db.execute("DELETE FROM accesses WHERE access_code = ? AND user_id = ?", [access_code, user_id])

@@ -1,15 +1,14 @@
-import sqlite3
+import secrets
 from flask import Flask, abort
 from flask import request, session, redirect, render_template
 from werkzeug.security import generate_password_hash, check_password_hash
-import db
 import config
-import secrets
 from plan_repository import (delete_plan_from_db, code_not_in_db, get_password_hash,
                              get_expenses, get_plans, get_shared_plans,
                              username_not_avaivable, add_user_to_db, get_owner_id,
                              add_plan_to_db, add_expense, get_access_code,
-                             get_plan, update_plan, get_user_id, user_trying_to_access_their_own_plan,
+                             get_plan, update_plan, get_user_id,
+                             user_trying_to_access_their_own_plan,
                              user_already_has_access, unvalid_code, grant_access,
                              get_accessable_plan, add_comment_to_db, get_comments,
                              get_comment, delete_comment_from_db, remove_access_from_db)
@@ -20,8 +19,8 @@ app.secret_key = config.secret_key
 LABELS = {"A": "Personal", "B": "Household", "C": "Business", "D": "Other"}
 default_classes = list(LABELS)
 MAX_EXPENSES = 10
-max_expense_len = 75
-code_len = 3
+MAX_EXPENSE_LEN = 75
+CODE_LEN = 3
 
 def require_login():
     if "user_id" not in session:
@@ -51,8 +50,8 @@ def parse_expenses(descriptions, amounts):
             return None, "Each expense needs a description and a whole-number amount."
         if not description or amount < 0:
             return None, "Each expense needs a description and a non-negative amount."
-        if len(description) > max_expense_len:
-            return None, f"Descriptions of expenses must contain 0-{max_expense_len} characters."
+        if len(description) > MAX_EXPENSE_LEN:
+            return None, f"Descriptions of expenses must contain 0-{MAX_EXPENSE_LEN} characters."
 
         expenses.append((description, amount))
 
@@ -62,7 +61,7 @@ def parse_expenses(descriptions, amounts):
 
 def new_code():
     while True:
-        code = secrets.token_hex(code_len)
+        code = secrets.token_hex(CODE_LEN)
         if code_not_in_db(code):
             return code
 
@@ -97,7 +96,7 @@ def index():
         if "searched" in request.args:
             selected = [c for c in request.args.getlist("classification") if c in default_classes]
 
-        
+
         rows = get_plans(username, title, selected)
 
         plans = []
@@ -129,7 +128,9 @@ def index():
                 "total": sum(e["expense_amount"] for e in expenses),
             })
 
-    return render_template("index.html", username=username, error=error, plans=plans, shared_plans=shared_plans, title=title, selected=selected, labels=LABELS)
+    return render_template("index.html", username=username, error=error,
+                            plans=plans, shared_plans=shared_plans, title=title,
+                            selected=selected, labels=LABELS)
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
@@ -208,7 +209,7 @@ def create():
             error = "Choose a classification"
 
         elif expense_error:
-            error = f"Descriptions for expenses must contain 0-{max_expense_len} characters."
+            error = f"Descriptions for expenses must contain 0-{MAX_EXPENSE_LEN} characters."
 
         else:
             access_code = new_code()
@@ -272,7 +273,8 @@ def edit_plan(plan_id):
             update_plan(title, budget, classification, plan_id, new_expenses)
             return redirect("/")
 
-    return render_template("edit.html", plan=plan, expenses=expenses, error=error, labels=LABELS, max_expenses=MAX_EXPENSES)
+    return render_template("edit.html", plan=plan, expenses=expenses,
+                            error=error, labels=LABELS, max_expenses=MAX_EXPENSES)
 
 @app.route("/access", methods=["GET", "POST"])
 def access():
@@ -292,8 +294,8 @@ def access():
     if " " in access_code:
         error = "Code can not contain any spaces."
 
-    elif len(access_code) != code_len * 2:
-        error = f"Code has to contain exactly {code_len*2} characters."
+    elif len(access_code) != CODE_LEN * 2:
+        error = f"Code has to contain exactly {CODE_LEN*2} characters."
 
     elif user_trying_to_access_their_own_plan(user_id, access_code):
         error = "This plan belongs to you."
@@ -312,7 +314,7 @@ def access():
     return redirect("/")
 
 @app.route("/comment/<int:plan_id>", methods=["GET", "POST"])
-def comment(plan_id):
+def add_comment(plan_id):
     require_login()
 
     user_id = get_user_id(session["username"])
@@ -367,7 +369,9 @@ def view_comments(plan_id):
 
     comments = get_comments(plan_id)
 
-    return render_template("view_comments.html", plan=plan, comments=comments, labels=LABELS, username=session["username"], is_owner=rows[0]["owner_id"] == user_id,)
+    return render_template("view_comments.html", plan=plan, comments=comments,
+                            labels=LABELS, username=session["username"],
+                            is_owner=rows[0]["owner_id"] == user_id,)
 
 @app.route("/delete_comment/<int:comment_id>", methods=["POST"])
 def delete_comment(comment_id):
@@ -381,7 +385,8 @@ def delete_comment(comment_id):
         abort(404)
 
     comment = rows[0]
-    if user_id != comment["user_id"] and user_id != comment["owner_id"]:
+
+    if user_id not in (comment["user_id", comment["owner_id"]]):
         abort(403)
 
     delete_comment_from_db(comment_id)
@@ -405,7 +410,7 @@ def profile():
         if "searched" in request.args:
             selected = [c for c in request.args.getlist("classification") if c in default_classes]
 
-        
+
         rows = get_plans(username, title, selected)
 
         for row in rows:
@@ -438,7 +443,10 @@ def profile():
                 "total": sum(e["expense_amount"] for e in expenses),
             })
 
-    return render_template("profile.html", error=None, username=username, plans=plans, shared_plans=shared_plans, total_own_budget=total_own_budget, total_shared_budget=total_shared_budget, labels=LABELS)
+    return render_template("profile.html", error=None, username=username,
+                            plans=plans, shared_plans=shared_plans,
+                            total_own_budget=total_own_budget,
+                            total_shared_budget=total_shared_budget, labels=LABELS)
 
 @app.route("/remove_access/<int:plan_id>", methods=["GET"])
 def remove_access(plan_id):

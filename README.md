@@ -33,3 +33,7 @@ You can start the web-app with the next command:
 ```
 $ flask run
 ```
+
+#Efficiency with large amounts of data:
+
+Efficiency was tested with a database containing 1000 users, 10^5 budget plans and 10^6 comments. Efficiency was tested on the home page and the profile page. Without indexes loading time was around 0,45 seconds. With indexes loading time was around 0,02 seconds.

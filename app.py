@@ -1,4 +1,5 @@
 import secrets
+import math
 from flask import Flask, abort
 from flask import request, session, redirect, render_template
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -11,7 +12,8 @@ from plan_repository import (delete_plan_from_db, code_not_in_db, get_password_h
                              user_trying_to_access_their_own_plan,
                              user_already_has_access, unvalid_code, grant_access,
                              get_accessable_plan, add_comment_to_db, get_comments,
-                             get_comment, delete_comment_from_db, remove_access_from_db)
+                             get_comment, delete_comment_from_db, remove_access_from_db,
+                             count_plans, count_shared_plans)
 
 app = Flask(__name__)
 app.secret_key = config.secret_key
@@ -21,6 +23,7 @@ default_classes = list(LABELS)
 MAX_EXPENSES = 10
 MAX_EXPENSE_LEN = 75
 CODE_LEN = 3
+PAGE_SIZE = 6
 
 def require_login():
     if "user_id" not in session:
@@ -65,9 +68,9 @@ def new_code():
         if code_not_in_db(code):
             return code
 
-
 @app.route("/", methods=["GET", "POST"])
-def index():
+@app.route("/<int:page>/<int:shared_page>")
+def index(page=1, shared_page=1):
     if "csrf_token" not in session:
         session["csrf_token"] = secrets.token_hex(16)
 
@@ -96,10 +99,15 @@ def index():
         if "searched" in request.args:
             selected = [c for c in request.args.getlist("classification") if c in default_classes]
 
+        page_count = max(math.ceil(count_plans(username, title, selected) / PAGE_SIZE), 1)
+        shared_page_count = max(
+            math.ceil(count_shared_plans(username, title, selected) / PAGE_SIZE), 1
+        )
+        page = min(max(page, 1), page_count)
+        shared_page = min(max(shared_page, 1), shared_page_count)
 
-        rows = get_plans(username, title, selected)
 
-        plans = []
+        rows = get_plans(username, title, selected, PAGE_SIZE, (page - 1) * PAGE_SIZE)
         for row in rows:
             plan_id = row["id"]
             expenses = get_expenses(plan_id)
@@ -113,7 +121,7 @@ def index():
                 "total": sum(e["expense_amount"] for e in expenses),
             })
 
-        rows = get_shared_plans(username, title, selected)
+        rows = get_shared_plans(username, title, selected, PAGE_SIZE, (shared_page - 1) * PAGE_SIZE)
 
         for row in rows:
             plan_id = row["id"]
@@ -130,7 +138,10 @@ def index():
 
     return render_template("index.html", username=username, error=error,
                             plans=plans, shared_plans=shared_plans, title=title,
-                            selected=selected, labels=LABELS)
+                            selected=selected, labels=LABELS, page=page,
+                            page_count=page_count, shared_page=shared_page,
+                            shared_page_count=shared_page_count,
+    )
 
 @app.route("/register", methods=["GET", "POST"])
 def register():

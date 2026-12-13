@@ -44,9 +44,7 @@
                 <p>Total expenses: {{ plan.total }} · Remaining: {{ plan.budget - plan.total }}</p>
               {% endif %}
 
-              <p>
-                Shareable code: <span>{{ plan.access_code }}</span>
-              </p>
+              <p>Shareable code: <span>{{ plan.access_code }}</span></p>
 
               <div class="actions">
                 <form class="inline" action="/view_comments/{{ plan.id }}" method="get">
@@ -74,6 +72,18 @@
           </div>
         {% endfor %}
       </div>
+
+      {% if page_count > 1 %}
+        <div class="pager">
+          {% if page > 1 %}
+            <a href="{{ url_for('index', page=page - 1, shared_page=shared_page, title=title, searched=1, classification=selected) }}">‹ Previous</a>
+          {% endif %}
+          <span>Page {{ page }} of {{ page_count }}</span>
+          {% if page < page_count %}
+            <a href="{{ url_for('index', page=page + 1, shared_page=shared_page, title=title, searched=1, classification=selected) }}">Next ›</a>
+          {% endif %}
+        </div>
+      {% endif %}
     {% else %}
       <p>No plans found.</p>
     {% endif %}
@@ -97,7 +107,9 @@
                 <form class="inline" action="/view_comments/{{ plan.id }}" method="get">
                   <button type="submit">Comments</button>
                 </form>
-                <form class="inline" action="/remove_access/{{ plan.id }}" method="get">
+                <form class="inline" action="/remove_access/{{ plan.id }}" method="post"
+                      onsubmit="return confirm('Remove this plan from your shared plans?');">
+                  <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
                   <button type="submit">Remove</button>
                 </form>
               </div>
@@ -114,6 +126,18 @@
           </div>
         {% endfor %}
       </div>
+
+      {% if shared_page_count > 1 %}
+        <div class="pager">
+          {% if shared_page > 1 %}
+            <a href="{{ url_for('index', page=page, shared_page=shared_page - 1, title=title, searched=1, classification=selected) }}">‹ Previous</a>
+          {% endif %}
+          <span>Page {{ shared_page }} of {{ shared_page_count }}</span>
+          {% if shared_page < shared_page_count %}
+            <a href="{{ url_for('index', page=page, shared_page=shared_page + 1, title=title, searched=1, classification=selected) }}">Next ›</a>
+          {% endif %}
+        </div>
+      {% endif %}
     {% else %}
       <p>No shared plans.</p>
     {% endif %}

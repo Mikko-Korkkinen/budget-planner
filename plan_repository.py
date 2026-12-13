@@ -24,7 +24,7 @@ def get_expenses(plan_id):
         [plan_id],
     )
 
-def get_plans(username, title, selected):
+def get_plans(username, title, selected, limit, offset):
     sql = """
         SELECT p.id, p.title, p.classification, p.budget, p.access_code
         FROM bplan p JOIN users u ON u.id = p.owner_id
@@ -39,11 +39,12 @@ def get_plans(username, title, selected):
     sql += " AND p.classification IN (" + ",".join("?" * len(selected)) + ")"
     params += selected
 
-    sql += " ORDER BY p.title"
+    sql += " ORDER BY p.title, p.id LIMIT ? OFFSET ?"
+    params += [limit, offset]
 
     return db.query(sql, params)
 
-def get_shared_plans(username, title, selected):
+def get_shared_plans(username, title, selected, limit, offset):
     sql = """
         SELECT p.id, p.title, p.classification, p.budget, o.username AS owner
         FROM accesses a
@@ -60,7 +61,9 @@ def get_shared_plans(username, title, selected):
 
     sql += " AND p.classification IN (" + ",".join("?" * len(selected)) + ")"
     params += selected
-    sql += " ORDER BY p.title"
+
+    sql += " ORDER BY p.title, p.id LIMIT ? OFFSET ?"
+    params += [limit, offset]
 
     return db.query(sql, params)
 
@@ -227,3 +230,39 @@ def remove_access_from_db(plan_id, username):
 
     user_id = get_user_id(username)
     db.execute("DELETE FROM accesses WHERE access_code = ? AND user_id = ?", [access_code, user_id])
+
+def count_plans(username, title, selected):
+    sql = """
+        SELECT COUNT(*) AS n
+        FROM bplan p JOIN users u ON u.id = p.owner_id
+        WHERE u.username = ?
+    """
+    params = [username]
+
+    if title:
+        sql += " AND p.title LIKE ?"
+        params.append("%" + title + "%")
+
+    sql += " AND p.classification IN (" + ",".join("?" * len(selected)) + ")"
+    params += selected
+
+    return db.query(sql, params)[0]["n"]
+
+def count_shared_plans(username, title, selected):
+    sql = """
+        SELECT COUNT(*) AS n
+        FROM accesses a
+        JOIN bplan p ON p.access_code = a.access_code
+        JOIN users me ON me.id = a.user_id
+        WHERE me.username = ?
+    """
+    params = [username]
+
+    if title:
+        sql += " AND p.title LIKE ?"
+        params.append("%" + title + "%")
+
+    sql += " AND p.classification IN (" + ",".join("?" * len(selected)) + ")"
+    params += selected
+
+    return db.query(sql, params)[0]["n"]

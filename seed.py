@@ -1,7 +1,7 @@
 import random
 import sqlite3
-from werkzeug.security import generate_password_hash
 import secrets
+from werkzeug.security import generate_password_hash
 
 random.seed(1)
 
@@ -39,8 +39,12 @@ for i in range(1, bplan_count + 1):
             owners.append(owner)
             break
 
-    db.execute("INSERT INTO bplan (title, owner_id, budget, classification, access_code) VALUES (?, ?, ?, ?, ?)",
-               [str(i), owner, 1000, random.choice(classes), code])
+    db.execute(
+        """
+        INSERT INTO bplan (title, owner_id, budget, classification, access_code)
+        VALUES (?, ?, ?, ?, ?)
+        """,
+        [str(i), owner, 1000, random.choice(classes), code])
 
 pairs = set()
 while len(pairs) < bplan_count:
@@ -55,8 +59,12 @@ for user, plan in pairs:
 
 for i in range(1, bplan_count + 1):
     for j in range(10):
-        db.execute("INSERT INTO expenses (bplan_id, expense_title, expense_amount) VALUES (?, ?, ?)",
-                   [i, "expense", random.randint(1, 100)])
+        db.execute(
+            """
+            INSERT INTO expenses (bplan_id, expense_title, expense_amount)
+            VALUES (?, ?, ?)
+            """,
+            [i, "expense", random.randint(1, 100)])
 
 for i in range(1, comment_count + 1):
     db.execute("INSERT INTO comments (bplan_id, user_id, comment) VALUES (?, ?, ?)",

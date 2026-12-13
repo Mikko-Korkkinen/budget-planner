@@ -1,6 +1,7 @@
 import secrets
+import time
 import math
-from flask import Flask, abort
+from flask import Flask, abort, g
 from flask import request, session, redirect, render_template
 from werkzeug.security import generate_password_hash, check_password_hash
 import config
@@ -68,6 +69,16 @@ def new_code():
         if code_not_in_db(code):
             return code
 
+@app.before_request
+def before_request():
+    g.start_time = time.time()
+
+@app.after_request
+def after_request(response):
+    elapsed_time = round(time.time() - g.start_time, 2)
+    print("elapsed time:", elapsed_time, "s")
+    return response
+
 @app.route("/", methods=["GET", "POST"])
 @app.route("/<int:page>/<int:shared_page>")
 def index(page=1, shared_page=1):
@@ -91,6 +102,8 @@ def index(page=1, shared_page=1):
     shared_plans = []
     title = ""
     selected = default_classes
+    page_count = 1
+    shared_page_count = 1
 
     if username:
         require_login()

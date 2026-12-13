@@ -22,6 +22,7 @@ password_hash = generate_password_hash("password123")
 
 seen_codes = set()
 codes = []
+owners = []
 
 for i in range(1, user_count + 1):
     db.execute("INSERT INTO users (username, password_hash) VALUES (?, ?)",
@@ -34,15 +35,25 @@ for i in range(1, bplan_count + 1):
         if code not in seen_codes:
             seen_codes.add(code)
             codes.append(code)
+            owner = random.randint(1, user_count)
+            owners.append(owner)
             break
 
     db.execute("INSERT INTO bplan (title, owner_id, budget, classification, access_code) VALUES (?, ?, ?, ?, ?)",
-               [str(i), random.randint(1, user_count), 1000, random.choice(classes), code])
+               [str(i), owner, 1000, random.choice(classes), code])
+
+pairs = set()
+while len(pairs) < bplan_count:
+    user = random.randint(1, user_count)
+    plan = random.randint(0, bplan_count - 1)
+    if owners[plan] != user:
+        pairs.add((user, plan))
+
+for user, plan in pairs:
+    db.execute("INSERT INTO accesses (user_id, access_code) VALUES (?, ?)",
+               [user, codes[plan]])
 
 for i in range(1, bplan_count + 1):
-    db.execute("INSERT INTO accesses (user_id, access_code) VALUES (?, ?)",
-               [random.randint(1, user_count), random.choice(codes)])
-
     for j in range(10):
         db.execute("INSERT INTO expenses (bplan_id, expense_title, expense_amount) VALUES (?, ?, ?)",
                    [i, "expense", random.randint(1, 100)])

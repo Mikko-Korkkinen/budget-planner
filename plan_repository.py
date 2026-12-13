@@ -266,3 +266,25 @@ def count_shared_plans(username, title, selected):
     params += selected
 
     return db.query(sql, params)[0]["n"]
+
+def get_budget_total(username):
+    return db.query(
+        """
+        SELECT COALESCE(SUM(p.budget), 0) AS n
+        FROM bplan p JOIN users u ON u.id = p.owner_id
+        WHERE u.username = ?
+        """,
+        [username],
+    )[0]["n"]
+
+def get_shared_budget_total(username):
+    return db.query(
+        """
+        SELECT COALESCE(SUM(p.budget), 0) AS n
+        FROM accesses a
+        JOIN bplan p ON p.access_code = a.access_code
+        JOIN users me ON me.id = a.user_id
+        WHERE me.username = ?
+        """,
+        [username],
+    )[0]["n"]

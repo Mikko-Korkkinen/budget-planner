@@ -14,7 +14,8 @@ from plan_repository import (delete_plan_from_db, code_not_in_db, get_password_h
                              user_already_has_access, unvalid_code, grant_access,
                              get_accessable_plan, add_comment_to_db, get_comments,
                              get_comment, delete_comment_from_db, remove_access_from_db,
-                             count_plans, count_shared_plans)
+                             count_plans, count_shared_plans, get_budget_total,
+                             get_shared_budget_total)
 
 app = Flask(__name__)
 app.secret_key = config.secret_key
@@ -416,61 +417,37 @@ def delete_comment(comment_id):
     delete_comment_from_db(comment_id)
     return redirect(f"/view_comments/{comment['bplan_id']}")
 
-@app.route("/profile", methods=["GET"])
-def profile():
+@app.route("/profile")
+@app.route("/profile/<int:page>")
+def profile(page=1):
     require_login()
+    username = session["username"]
 
-    username = session.get("username")
+    plan_count = count_plans(username, "", default_classes)
+    shared_count = count_shared_plans(username, "", default_classes)
+    page_count = max(math.ceil(plan_count / PAGE_SIZE), 1)
+    page = min(max(page, 1), page_count)
+
     plans = []
-    shared_plans = []
-    title = ""
-    selected = default_classes
-    total_own_budget = 0
-    total_shared_budget = 0
+    rows = get_plans(username, "", default_classes, PAGE_SIZE, (page - 1) * PAGE_SIZE)
+    for row in rows:
+        expenses = get_expenses(row["id"])
+        plans.append({
+            "id": row["id"],
+            "title": row["title"],
+            "classification": row["classification"],
+            "budget": row["budget"],
+            "access_code": row["access_code"],
+            "expenses": expenses,
+            "total": sum(e["expense_amount"] for e in expenses),
+        })
 
-    if username:
-        title = request.args.get("title", "").strip()
-
-        if "searched" in request.args:
-            selected = [c for c in request.args.getlist("classification") if c in default_classes]
-
-
-        rows = get_plans(username, title, selected)
-
-        for row in rows:
-            plan_id = row["id"]
-            expenses = get_expenses(plan_id)
-            total_own_budget += row["budget"]
-            plans.append({
-                "id": row["id"],
-                "title": row["title"],
-                "classification": row["classification"],
-                "budget": row["budget"],
-                "access_code": row["access_code"],
-                "expenses": expenses,
-                "total": sum(e["expense_amount"] for e in expenses),
-            })
-
-        rows = get_shared_plans(username, title, selected)
-
-        for row in rows:
-            plan_id = row["id"]
-            expenses = get_expenses(plan_id)
-            total_shared_budget += row["budget"]
-            shared_plans.append({
-                "id": row["id"],
-                "title": row["title"],
-                "classification": row["classification"],
-                "budget": row["budget"],
-                "owner": row["owner"],
-                "expenses": expenses,
-                "total": sum(e["expense_amount"] for e in expenses),
-            })
-
-    return render_template("profile.html", error=None, username=username,
-                            plans=plans, shared_plans=shared_plans,
-                            total_own_budget=total_own_budget,
-                            total_shared_budget=total_shared_budget, labels=LABELS)
+    return render_template("profile.html", username=username, plans=plans,
+                           labels=LABELS, page=page, page_count=page_count,
+                           plan_count=plan_count, shared_count=shared_count,
+                           total_own_budget=get_budget_total(username),
+                           total_shared_budget=get_shared_budget_total(username),
+    )
 
 @app.route("/remove_access/<int:plan_id>", methods=["GET"])
 def remove_access(plan_id):

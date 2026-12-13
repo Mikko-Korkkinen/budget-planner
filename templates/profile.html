@@ -7,15 +7,15 @@
 <h2>Statistics</h2>
 <div class="stats">
   <div class="stat">
-    <span class="stat-value">{{ plans|length }}</span>
+    <span class="stat-value">{{ plan_count }}</span>
     <span class="stat-label">Your plans</span>
   </div>
   <div class="stat">
-    <span class="stat-value">{{ shared_plans|length }}</span>
+    <span class="stat-value">{{ shared_count }}</span>
     <span class="stat-label">Shared with you</span>
   </div>
   <div class="stat">
-    <span class="stat-value">{{ plans|length + shared_plans|length }}</span>
+    <span class="stat-value">{{ plan_count + shared_count }}</span>
     <span class="stat-label">Plans in total</span>
   </div>
   <div class="stat">
@@ -75,6 +75,18 @@
       </div>
     {% endfor %}
   </div>
+
+  {% if page_count > 1 %}
+    <div class="pager">
+      {% if page > 1 %}
+        <a href="{{ url_for('profile', page=page - 1) }}">‹ Previous</a>
+      {% endif %}
+      <span>Page {{ page }} of {{ page_count }}</span>
+      {% if page < page_count %}
+        <a href="{{ url_for('profile', page=page + 1) }}">Next ›</a>
+      {% endif %}
+    </div>
+  {% endif %}
 {% else %}
   <p>No plans found.</p>
 {% endif %}

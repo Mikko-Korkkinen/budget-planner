@@ -33,3 +33,9 @@ CREATE TABLE comments (
     comment TEXT,
     created_at TEXT DEFAULT (datetime('now', 'localtime'))
 );
+
+CREATE INDEX idx_bplan_owner_title ON bplan(owner_id, title);
+CREATE INDEX idx_expenses_plan ON expenses(bplan_id);
+CREATE UNIQUE INDEX idx_accesses_user_code ON accesses(user_id, access_code);
+CREATE INDEX idx_accesses_code ON accesses(access_code);
+CREATE INDEX idx_comments_plan ON comments(bplan_id);
